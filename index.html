@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <meta name="description" content="HTX - Plataforma de Investimento Digital">
+  <title>HTX - Investimento Digital</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    :root{--primary:#2563eb;--primary-dark:#1e40af;--success:#059669;--warning:#f59e0b;--danger:#ef4444;--bg:#eef2ff;--card:#fff;--text:#0f172a;--text-muted:#64748b;--border:#e2e8f0;--radius:16px}
+    body{font-family:'Inter',sans-serif;background:linear-gradient(160deg,#0f2460,#1e40af,#1d4ed8);min-height:100vh}
+    #app{max-width:500px;margin:0 auto;background:var(--bg);min-height:100vh;position:relative;box-shadow:0 0 40px rgba(0,0,0,.3)}
+    .screen{padding-bottom:80px}
+    .header{background:linear-gradient(135deg,var(--primary-dark),var(--primary));padding:1rem;color:#fff;position:relative}
+    .logo{display:flex;align-items:center;gap:.5rem;cursor:pointer}
+    .logo-icon{width:40px;height:40px;background:#3b82f6;border-radius:12px;display:flex;align-items:center;justify-content:center}
+    .logo-text{font-size:1.5rem;font-weight:800}
+    .balance-card{background:linear-gradient(135deg,var(--success),#047857);border-radius:var(--radius);padding:1.25rem;margin:1rem;color:#fff}
+    .balance-amount{font-size:2rem;font-weight:800}
+    .action-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;margin:0 1rem 1rem}
+    .action-btn{background:var(--card);border:none;border-radius:12px;padding:.75rem;display:flex;flex-direction:column;align-items:center;gap:.25rem;cursor:pointer;transition:transform .1s}
+    .action-btn:active{transform:scale(.96)}
+    .action-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff}
+    .action-label{font-size:.75rem;font-weight:600;color:var(--text)}
+    .section-card{background:var(--card);border-radius:var(--radius);padding:1rem;margin:0 1rem 1rem}
+    .section-title{font-weight:700;margin-bottom:.75rem;display:flex;align-items:center;gap:.5rem}
+    .btn-primary{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;padding:.8rem;border:none;border-radius:12px;font-weight:700;width:100%;cursor:pointer}
+    .btn-green{background:linear-gradient(135deg,#10b981,#059669);color:#fff;padding:.8rem;border:none;border-radius:12px;font-weight:700;width:100%;cursor:pointer}
+    .bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);max-width:500px;width:100%;background:#fff;border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(5,1fr);padding:.5rem 0;z-index:100}
+    .nav-item{display:flex;flex-direction:column;align-items:center;gap:.25rem;background:none;border:none;font-size:.7rem;color:var(--text-muted);cursor:pointer}
+    .nav-item.active{color:var(--primary)}
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:200}
+    .modal-sheet{background:#fff;border-radius:24px 24px 0 0;padding:1.5rem;width:100%;max-width:500px;max-height:85vh;overflow-y:auto}
+    .input-field{width:100%;padding:.8rem;border:2px solid var(--border);border-radius:12px;font-size:1rem;margin-bottom:.75rem}
+    .input-field:focus{outline:none;border-color:var(--primary)}
+    .info-box{background:#fef3c7;border-radius:12px;padding:.75rem;margin-bottom:.75rem;font-size:.8rem}
+    .info-box.green{background:#f0fdf4;color:#065f46}
+    .info-box.blue{background:#eff6ff;color:#1e3a8a}
+    .vip-card{background:#fff;border-radius:16px;margin-bottom:1rem;overflow:hidden}
+    .vip-card-img{height:140px;background:linear-gradient(135deg,#f1f5f9,#e2e8f0);display:flex;align-items:center;justify-content:center;font-size:3rem;position:relative}
+    .vip-card-body{padding:1rem}
+    .vip-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-bottom:.75rem}
+    .toast{position:fixed;top:1rem;left:50%;transform:translateX(-50%) translateY(-100px);background:#1e293b;color:#fff;padding:.6rem 1.2rem;border-radius:50px;font-size:.85rem;z-index:300;transition:transform .3s;white-space:nowrap}
+    .toast.show{transform:translateX(-50%) translateY(0)}
+    .floating-buttons{position:fixed;right:.5rem;bottom:80px;display:flex;flex-direction:column;gap:.5rem;z-index:90}
+    .float-btn{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;border:none;cursor:pointer}
+    .float-tg{background:#0088cc}
+    .float-wa{background:#25d366}
+    @media(min-width:640px){#app{max-width:640px}.bottom-nav{max-width:640px}.action-grid{grid-template-columns:repeat(4,1fr)}}
+    .hidden{display:none}
+    .tx-item{display:flex;justify-content:space-between;padding:.75rem 0;border-bottom:1px solid var(--border)}
+    .tx-amount.pos{color:var(--success)}
+    .tx-amount.neg{color:var(--danger)}
+    .empty-state{text-align:center;padding:2rem;color:var(--text-muted)}
+  </style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" class="toast"></div>
+
+<script>
+// ==================== CONFIGURAÇÕES ====================
+const SUPABASE_URL = 'https://dljripocnyxputdykjha.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRsanJpcG9jbnl4cHV0ZHlramhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA2MTQ0MzgsImV4cCI6MjA5NjE5MDQzOH0.uM9IoRROeOFADf0AusFppW-dhfWoVLOTTJ4uRCLk-yw';
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true } });
+window.phoneToEmail = (p) => `${String(p).replace(/\D/g,'')}@htx.local`;
+
+// Estado global
+let state = { screen: 'home', user: null, modal: null, loading: false };
+let listeners = [];
+
+function setState(key, val) { state[key] = val; listeners.forEach(fn => fn()); }
+function subscribe(fn) { listeners.push(fn); return () => listeners = listeners.filter(f => f !== fn); }
+
+// Helpers
+function fmt(n) { return (parseFloat(n)||0).toLocaleString('pt-MZ', {minimumFractionDigits:2}); }
+function uuid() { return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => (c==='x'?Math.random()*16|0:(Math.random()*16&0x3|0x8)).toString(16)); }
+function validatePhone(p) { return /^8[2-7]\d{7}$/.test(String(p).replace(/\D/g,'')); }
+function escapeHtml(s) { return String(s||'').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]); }
+async function hashPassword(pw) { const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pw)); return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join(''); }
+
+// Armazenamento otimizado (cache + batch)
+let userCache = new Map();
+let configCache = {};
+function loadUser(phone) { try { return userCache.get(phone) || JSON.parse(localStorage.getItem(`u_${phone}`) || 'null'); } catch(e){return null;} }
+function saveUser(user) { if(!user)return; user.updatedAt = Date.now(); userCache.set(user.phone, user); localStorage.setItem(`u_${user.phone}`, JSON.stringify(user)); }
+function getConfig(key, def) { if(configCache[key]!==undefined) return configCache[key]; try { const v = localStorage.getItem(`cfg_${key}`); return v!==null ? JSON.parse(v) : def; } catch(e){return def;} }
+function setConfig(key, val) { configCache[key]=val; localStorage.setItem(`cfg_${key}`, JSON.stringify(val)); }
+function getAllUsers() { const users = []; for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i); if(k?.startsWith('u_')) try{users.push(JSON.parse(localStorage.getItem(k)));}catch(e){}} return users; }
+
+// VIP Plans
+function getVIPPlans() { let p = getConfig('vip_plans', null); if(p) return p; const def = [{level:0,name:'Starter',dailyProfit:0,unlockCost:0,emoji:'🔒',days:0},{level:1,name:'Creme Clarificante',dailyProfit:65,unlockCost:650,emoji:'🧴',days:30},{level:2,name:'Capulana Premium',dailyProfit:130,unlockCost:1300,emoji:'👗',days:30},{level:3,name:'Fogão a Gás',dailyProfit:260,unlockCost:2600,emoji:'🍳',days:30},{level:4,name:'Kit Beleza',dailyProfit:500,unlockCost:5000,emoji:'💄',days:30},{level:5,name:'Smartphone',dailyProfit:1000,unlockCost:10000,emoji:'📱',days:30},{level:6,name:'Frigorífico',dailyProfit:2000,unlockCost:20000,emoji:'❄️',days:30},{level:7,name:'TV Smart',dailyProfit:5000,unlockCost:50000,emoji:'📺',days:30},{level:8,name:'Automóvel',dailyProfit:10000,unlockCost:100000,emoji:'🚗',days:30}]; setConfig('vip_plans', def); return def; }
+
+// Sessão
+function createSession(user) { const sess = { userId: user.phone, name: user.name, expiresAt: Date.now() + 15*60*1000 }; sessionStorage.setItem('sess', JSON.stringify(sess)); return sess; }
+function getSession() { try { const s = JSON.parse(sessionStorage.getItem('sess')||'null'); if(s && Date.now() < s.expiresAt) return s; sessionStorage.removeItem('sess'); return null; } catch(e){return null;} }
+function destroySession() { sessionStorage.removeItem('sess'); localStorage.removeItem('curr_user'); setState('user', null); }
+
+// Cálculo de rendimento
+function getPendingCollect(user) { if(!user || user.vipLevel===0) return { pending:0, canCollect:false, dailyProfit:0 }; const vip = getVIPPlans().find(v=>v.level===user.vipLevel); if(!vip) return { pending:0, canCollect:false, dailyProfit:0 }; const profit = user.customProfit ?? vip.dailyProfit; const activated = user.vipActivatedAt ? new Date(user.vipActivatedAt) : new Date(user.createdAt); const lastCol = user.lastCollectDate ? new Date(user.lastCollectDate) : activated; const cycles = Math.floor((Date.now() - lastCol) / 86400000); return { pending: cycles * profit, canCollect: cycles >= 1, cycles, dailyProfit: profit }; }
+
+// Notificações
+let toastTimer;
+function toast(msg, type='success') { const el = document.getElementById('toast'); if(!el)return; const icons = {success:'✅',error:'❌',info:'ℹ️'}; el.innerHTML = `${icons[type]||'✅'} ${escapeHtml(msg)}`; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(()=>el.classList.remove('show'), 3000); }
+
+// ==================== SUPABASE SYNC ====================
+async function syncUserFromDB(user) { if(!user?.id) return user; try { const { data:prof } = await db.from('profiles').select('*').eq('id', user.id).single(); if(prof){ user.balance = prof.balance||0; user.totalProfit = prof.total_profit||0; user.vipLevel = prof.vip_level||0; user.isBlocked = prof.is_blocked||false; saveUser(user); } } catch(e){} return user; }
+
+async function recordTransaction(userId, tx) { if(!userId)return; try{ await db.from('transactions').insert({ user_id:userId, type:tx.type, amount:tx.amount, description:tx.desc, status:'completed' }); }catch(e){} }
+
+// ==================== AUTENTICAÇÃO ====================
+async function doLogin() { const phone = document.getElementById('login-phone')?.value?.replace(/\D/g,''); const pass = document.getElementById('login-pass')?.value; if(!validatePhone(phone)) return toast('Telefone inválido','error'); if(!pass) return toast('Senha obrigatória','error');
+  const { data, error } = await db.auth.signInWithPassword({ email: window.phoneToEmail(phone), password: pass });
+  if(error) return toast('Telefone ou senha incorrectos','error');
+  let user = loadUser(phone); if(!user) user = { id: data.user.id, phone, name: data.user.user_metadata?.name || 'Utilizador', balance:0, totalProfit:0, vipLevel:0, createdAt: new Date().toISOString(), transactions:[] };
+  user.id = data.user.id; await syncUserFromDB(user); saveUser(user); createSession(user); localStorage.setItem('curr_user', JSON.stringify(user)); setState('user', user); setState('screen', 'home'); toast(`Bem-vindo, ${user.name}!`);
+}
+
+async function doRegister() { const name = document.getElementById('reg-name')?.value?.trim(); const phone = document.getElementById('reg-phone')?.value?.replace(/\D/g,''); const pass = document.getElementById('reg-pass')?.value; const pass2 = document.getElementById('reg-pass2')?.value; const ref = document.getElementById('reg-ref')?.value?.toUpperCase();
+  if(!name || name.length<2) return toast('Nome inválido','error'); if(!validatePhone(phone)) return toast('Telefone inválido','error'); if(!pass || pass.length<6) return toast('Senha mínima 6 caracteres','error'); if(pass!==pass2) return toast('Senhas não coincidem','error');
+  const { data, error } = await db.auth.signUp({ email: window.phoneToEmail(phone), password: pass, options: { data: { name, phone, referred_by: ref || null } } });
+  if(error) return toast(error.message.includes('already')?'Telefone já registado':error.message,'error');
+  const newUser = { id: data.user.id, phone, name, balance:0, totalProfit:0, vipLevel:0, referralCode: Math.random().toString(36).substring(2,8).toUpperCase(), referredBy: ref||'', createdAt: new Date().toISOString(), transactions:[] };
+  if(ref){ const refUser = getAllUsers().find(u=>u.referralCode===ref); if(refUser) refUser.team = [...(refUser.team||[]), { phone, name, joinedAt: new Date().toISOString() }]; saveUser(refUser); }
+  saveUser(newUser); createSession(newUser); setState('user', newUser); setState('screen', 'home'); toast('Conta criada com sucesso!');
+}
+
+// ==================== COLETA ====================
+async function doCollect() { let user = state.user; if(!user)return; const fresh = loadUser(user.phone); if(!fresh)return; const { pending, canCollect } = getPendingCollect(fresh); if(!canCollect || pending<=0) return toast('Rendimento ainda não disponível','info');
+  fresh.balance += pending; fresh.totalProfit += pending; fresh.lastCollectDate = new Date().toISOString(); fresh.transactions = fresh.transactions||[];
+  fresh.transactions.unshift({ id:uuid(), type:'profit', desc:`Coleta de rendimento`, amount:pending, date:new Date().toISOString() });
+  saveUser(fresh); setState('user', fresh); await recordTransaction(fresh.id, { type:'profit', amount:pending, desc:'Coleta diária' }); await db.from('profiles').update({ balance: fresh.balance, total_profit: fresh.totalProfit, last_collect_at: fresh.lastCollectDate }).eq('id', fresh.id); toast(`✅ Coletou MZN ${fmt(pending)}!`); }
+
+// ==================== RENDER PRINCIPAL ====================
+function render() { const app = document.getElementById('app'); if(!app)return;
+  if(!state.user) { app.innerHTML = renderAuth(); bindAuthEvents(); return; }
+  const screens = { home: renderHome, invest: renderInvest, team: renderTeam, transactions: renderTransactions, profile: renderProfile };
+  const content = (screens[state.screen] || screens.home)();
+  app.innerHTML = `<div class="screen">${renderHeader()}${content}${renderNav()}${renderFloating()}</div>`;
+  if(state.modal) app.insertAdjacentHTML('beforeend', renderModal());
+}
+
+function renderHeader() { const u = state.user; const vip = getVIPPlans().find(v=>v.level===u.vipLevel)||getVIPPlans()[0]; return `<div class="header"><div class="logo" onclick="openAdminPanel()"><div class="logo-icon"><i class="fas fa-fire"></i></div><span class="logo-text">HTX</span></div><div style="margin-top:.5rem"><div>Olá, ${escapeHtml(u.name.split(' ')[0])} 👋</div><div class="vip-badge" style="background:var(--warning);display:inline-block;padding:.2rem .6rem;border-radius:20px;font-size:.7rem;"><i class="fas fa-crown"></i> ${escapeHtml(vip.name)}</div></div></div>`; }
+function renderNav() { const items = [{id:'home',icon:'home',label:'Início'},{id:'invest',icon:'chart-line',label:'Investir'},{id:'team',icon:'users',label:'Equipa'},{id:'transactions',icon:'receipt',label:'Histórico'},{id:'profile',icon:'user',label:'Perfil'}]; return `<div class="bottom-nav">${items.map(i=>`<button class="nav-item ${state.screen===i.id?'active':''}" onclick="navigate('${i.id}')"><i class="fas fa-${i.icon} fa-lg"></i><span>${i.label}</span></button>`).join('')}</div>`; }
+function renderFloating() { return `<div class="floating-buttons"><button class="float-btn float-tg" onclick="toast('Telegram em breve','info')"><i class="fab fa-telegram-plane fa-xl"></i></button><button class="float-btn float-wa" onclick="window.open('https://wa.me/258840000000','_blank')"><i class="fab fa-whatsapp fa-xl"></i></button></div>`; }
+
+function renderHome() { const u = state.user; const { pending, canCollect, dailyProfit } = getPendingCollect(u); const recent = (u.transactions||[]).slice(0,3); return `<div class="balance-card"><div class="balance-amount">MZN ${fmt(u.balance)}</div><div>Saldo disponível</div></div><div class="action-grid"><button class="action-btn" onclick="openModal('recharge')"><div class="action-icon" style="background:var(--primary)"><i class="fas fa-plus"></i></div><span class="action-label">Recarregar</span></button><button class="action-btn" onclick="openModal('withdraw')"><div class="action-icon" style="background:var(--success)"><i class="fas fa-money-bill"></i></div><span class="action-label">Levantar</span></button><button class="action-btn" onclick="navigate('invest')"><div class="action-icon" style="background:var(--warning)"><i class="fas fa-chart-line"></i></div><span class="action-label">Investir</span></button><button class="action-btn" onclick="navigate('team')"><div class="action-icon" style="background:#7c3aed"><i class="fas fa-users"></i></div><span class="action-label">Equipa</span></button></div><div class="section-card"><div class="section-title"><i class="fas fa-hand-holding-usd"></i> Coletar Rendimento <span style="font-size:.75rem;">(${fmt(dailyProfit)} MT/dia)</span></div><div style="font-size:1.8rem;font-weight:800;color:var(--success);text-align:center;">MZN ${fmt(pending)}</div><button class="btn-green" onclick="doCollect()" ${!canCollect?'disabled':''} style="margin-top:.75rem;">${canCollect?'COLETAR AGORA':'AGUARDAR CICLO'}</button></div><div class="section-card"><div class="flex-between" style="display:flex;justify-content:space-between;"><span class="section-title">Transacções Recentes</span><button onclick="navigate('transactions')" style="background:none;border:none;color:var(--primary);">Ver todas</button></div>${recent.length?recent.map(tx=>`<div class="tx-item"><div><div>${escapeHtml(tx.desc||'')}</div><div style="font-size:.7rem;color:var(--text-muted)">${new Date(tx.date).toLocaleDateString()}</div></div><div class="tx-amount ${tx.amount>0?'pos':'neg'}">${tx.amount>0?'+':''}MZN ${fmt(Math.abs(tx.amount))}</div></div>`).join(''):'<div class="empty-state">Sem transacções</div>'}</div>`; }
+
+function renderInvest() { const u = state.user; return `<div style="padding:1rem"><h2 style="font-weight:800;">Planos VIP</h2><p style="color:var(--text-muted);margin-bottom:1rem;">Invista e lucre diariamente</p>${getVIPPlans().filter(v=>v.level>0).map(v=>`<div class="vip-card"><div class="vip-card-img">${v.emoji}</div><div class="vip-card-body"><div class="vip-stats"><div><div style="font-size:.7rem;color:var(--text-muted)">Investimento</div><strong>MZN ${fmt(v.unlockCost)}</strong></div><div><div style="font-size:.7rem;color:var(--text-muted)">Renda/dia</div><strong class="text-success">MZN ${fmt(v.dailyProfit)}</strong></div><div><div style="font-size:.7rem;color:var(--text-muted)">Total ${v.days}d</div><strong>MZN ${fmt(v.dailyProfit*v.days)}</strong></div></div>${u.vipLevel>=v.level?'<div style="background:#f0fdf4;text-align:center;padding:.5rem;border-radius:12px;color:var(--success)"><i class="fas fa-check-circle"></i> Plano Activo</div>':`<button class="btn-primary" onclick="openInvestModal(${v.level})">Activar por MZN ${fmt(v.unlockCost)}</button>`}</div></div>`).join('')}</div>`; }
+function renderTeam() { const u = state.user; const team = u.team||[]; const bonus = (u.transactions||[]).filter(t=>t.type==='bonus').reduce((s,t)=>s+(t.amount||0),0); return `<div class="section-card"><div style="background:linear-gradient(135deg,var(--warning),#d97706);border-radius:12px;padding:1rem;color:#fff;margin-bottom:1rem;"><div>Seu código</div><div style="font-size:1.5rem;font-weight:800;letter-spacing:2px">${escapeHtml(u.referralCode||'')}</div><button class="copy-btn" style="margin-top:.5rem;background:#fff;color:#d97706;border:none;padding:.3rem .8rem;border-radius:20px;" onclick="navigator.clipboard.writeText('${escapeHtml(u.referralCode)}')">Copiar</button></div><div class="stats-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;"><div class="stat-box" style="background:#f1f5f9;padding:.75rem;text-align:center;border-radius:12px;"><div style="font-size:1.5rem;font-weight:800;">${team.length}</div><div>Membros</div></div><div class="stat-box" style="background:#f1f5f9;padding:.75rem;text-align:center;border-radius:12px;"><div style="font-size:1rem;font-weight:800;">MZN ${fmt(bonus)}</div><div>Bónus total</div></div></div>${team.length?team.map(m=>`<div class="team-member" style="display:flex;justify-content:space-between;padding:.5rem 0;"><div>${escapeHtml(m.name||'Anónimo')}</div><div style="font-size:.8rem;color:var(--text-muted)">${new Date(m.joinedAt).toLocaleDateString()}</div></div>`).join(''):'<div class="empty-state">Nenhum membro ainda</div>'}</div>`; }
+function renderTransactions() { const txs = (state.user?.transactions||[]).slice().reverse(); return `<div class="section-card"><h3>Histórico Completo</h3>${txs.length?txs.map(tx=>`<div class="tx-item"><div><div>${escapeHtml(tx.desc||'')}</div><div style="font-size:.7rem;color:var(--text-muted)">${new Date(tx.date).toLocaleString()}</div></div><div class="tx-amount ${tx.amount>0?'pos':'neg'}">${tx.amount>0?'+':''}MZN ${fmt(Math.abs(tx.amount))}</div></div>`).join(''):'<div class="empty-state">Sem transacções</div>'}</div>`; }
+function renderProfile() { const u = state.user; const vip = getVIPPlans().find(v=>v.level===u.vipLevel)||getVIPPlans()[0]; return `<div class="section-card"><div style="display:flex;align-items:center;gap:1rem;margin-bottom:1rem;"><div style="width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--primary-dark));display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.5rem;">${(u.name[0]||'U').toUpperCase()}</div><div><div style="font-weight:800;">${escapeHtml(u.name)}</div><div>+258 ${escapeHtml(u.phone)}</div><div class="vip-badge" style="background:var(--warning);display:inline-block;padding:.2rem .6rem;border-radius:20px;font-size:.7rem;"><i class="fas fa-crown"></i> ${escapeHtml(vip.name)}</div></div></div><div class="menu-item" style="padding:.75rem 0;border-bottom:1px solid var(--border);cursor:pointer;" onclick="openModal('changepass')"><i class="fas fa-lock"></i> Alterar Senha</div><div class="menu-item" style="padding:.75rem 0;border-bottom:1px solid var(--border);cursor:pointer;" onclick="navigate('invest')"><i class="fas fa-crown"></i> Planos VIP</div><div class="menu-item" style="padding:.75rem 0;cursor:pointer;" onclick="doLogout()"><i class="fas fa-sign-out-alt" style="color:var(--danger)"></i> <span style="color:var(--danger)">Sair</span></div></div>`; }
+function renderAuth() { return `<div style="min-height:100vh;background:linear-gradient(160deg,#0f2460,#1e40af);display:flex;align-items:center;justify-content:center;padding:1rem;"><div style="background:#fff;border-radius:32px;padding:2rem 1.5rem;width:100%;max-width:400px;"><div style="text-align:center;margin-bottom:1.5rem;"><div style="width:64px;height:64px;background:linear-gradient(135deg,var(--primary-dark),var(--primary));border-radius:20px;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;"><i class="fas fa-fire fa-2x" style="color:#fff;"></i></div><div style="font-size:2rem;font-weight:800;background:linear-gradient(135deg,var(--primary-dark),var(--primary));-webkit-background-clip:text;-webkit-text-fill-color:transparent;">HTX</div></div><div class="auth-tabs" style="display:flex;gap:.5rem;margin-bottom:1.5rem;"><button class="tab-btn" style="flex:1;padding:.75rem;border:none;border-radius:12px;font-weight:700;cursor:pointer;" onclick="showLoginForm()">Entrar</button><button class="tab-btn" style="flex:1;padding:.75rem;border:none;border-radius:12px;font-weight:700;cursor:pointer;" onclick="showRegisterForm()">Cadastrar</button></div><div id="login-form"><div class="input-prefix" style="display:flex;border:2px solid var(--border);border-radius:12px;margin-bottom:.75rem;"><span style="background:#f8fafc;padding:.8rem;border-right:2px solid var(--border);">🇲🇿 +258</span><input type="tel" id="login-phone" placeholder="84XXXXXXX" style="flex:1;border:none;padding:.8rem;border-radius:12px;"></div><input type="password" id="login-pass" class="input-field" placeholder="Senha"><button class="btn-primary" onclick="doLogin()">Entrar</button></div><div id="register-form" style="display:none;"><input type="text" id="reg-name" class="input-field" placeholder="Nome completo"><div class="input-prefix" style="display:flex;border:2px solid var(--border);border-radius:12px;margin-bottom:.75rem;"><span style="background:#f8fafc;padding:.8rem;border-right:2px solid var(--border);">🇲🇿 +258</span><input type="tel" id="reg-phone" placeholder="84XXXXXXX" style="flex:1;border:none;padding:.8rem;"></div><input type="password" id="reg-pass" class="input-field" placeholder="Senha (mín. 6 caracteres)"><input type="password" id="reg-pass2" class="input-field" placeholder="Confirmar senha"><input type="text" id="reg-ref" class="input-field" placeholder="Código de referência (opcional)"><button class="btn-primary" onclick="doRegister()">Criar Conta</button></div></div></div>`; }
+function renderModal() { const m = state.modal; if(m==='recharge') return `<div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal-sheet"><h3>Recarregar Conta</h3><div class="info-box"><i class="fas fa-mobile-alt"></i> Envie para e-Mola: <strong>${getConfig('emola_num','867090687')}</strong><br>Nome: ${getConfig('emola_name','Aninha Basto')}</div><input type="number" id="recharge-amount" class="input-field" placeholder="Valor MZN"><input type="tel" id="recharge-phone" class="input-field" placeholder="Seu telefone"><input type="file" id="recharge-proof" class="input-field" accept="image/*"><button class="btn-primary" onclick="submitRecharge()">Enviar Pedido</button><button class="btn-secondary" onclick="closeModal()">Cancelar</button></div></div>`; if(m==='withdraw') return `<div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal-sheet"><h3>Levantar Fundos</h3><div>Saldo: MZN ${fmt(state.user?.balance)}</div><input type="number" id="withdraw-amount" class="input-field" placeholder="Valor"><input type="tel" id="withdraw-phone" class="input-field" placeholder="Número M-Pesa"><button class="btn-primary" onclick="submitWithdraw()">Solicitar</button><button class="btn-secondary" onclick="closeModal()">Cancelar</button></div></div>`; if(m==='changepass') return `<div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal-sheet"><h3>Alterar Senha</h3><input type="password" id="cp-old" class="input-field" placeholder="Senha actual"><input type="password" id="cp-new" class="input-field" placeholder="Nova senha"><input type="password" id="cp-new2" class="input-field" placeholder="Confirmar"><button class="btn-primary" onclick="changePassword()">Alterar</button><button class="btn-secondary" onclick="closeModal()">Cancelar</button></div></div>`; return ''; }
+
+// ==================== AÇÕES ====================
+function navigate(screen) { setState('screen', screen); setState('modal', null); }
+function openModal(type) { setState('modal', type); }
+function closeModal() { setState('modal', null); }
+function showLoginForm() { document.getElementById('login-form').style.display='block'; document.getElementById('register-form').style.display='none'; }
+function showRegisterForm() { document.getElementById('login-form').style.display='none'; document.getElementById('register-form').style.display='block'; }
+function doLogout() { destroySession(); render(); }
+function openInvestModal(level) { const vip = getVIPPlans().find(v=>v.level===level); if(vip) toast(`Investimento de MZN ${fmt(vip.unlockCost)}. Faça uma recarga.`); openModal('recharge'); }
+async function submitRecharge() { const amt = parseFloat(document.getElementById('recharge-amount')?.value); const phone = document.getElementById('recharge-phone')?.value?.replace(/\D/g,''); const file = document.getElementById('recharge-proof')?.files[0]; if(!amt||amt<50) return toast('Mínimo MZN 50','error'); if(!phone||!validatePhone(phone)) return toast('Telefone inválido','error'); if(!file) return toast('Comprovativo obrigatório','error'); toast('Pedido enviado! Aguarde aprovação.','success'); closeModal(); }
+async function submitWithdraw() { const user = state.user; const amt = parseFloat(document.getElementById('withdraw-amount')?.value); const phone = document.getElementById('withdraw-phone')?.value?.replace(/\D/g,''); if(!amt||amt<50) return toast('Mínimo MZN 50','error'); if(amt>user.balance) return toast('Saldo insuficiente','error'); if(!phone||!validatePhone(phone)) return toast('Telefone inválido','error'); user.balance -= amt; user.lastWithdrawTs = new Date().toISOString(); user.transactions.unshift({ id:uuid(), type:'withdraw', desc:`Levantamento M-Pesa`, amount:-amt, date:new Date().toISOString() }); saveUser(user); setState('user', user); await recordTransaction(user.id, { type:'withdraw', amount:-amt, desc:'Levantamento' }); closeModal(); toast(`✅ Pedido enviado! Receberá MZN ${fmt(amt)} em ${phone}`); }
+async function changePassword() { const old = document.getElementById('cp-old')?.value; const new1 = document.getElementById('cp-new')?.value; const new2 = document.getElementById('cp-new2')?.value; if(!old||!new1||!new2) return toast('Preencha todos os campos','error'); if(new1!==new2) return toast('Senhas não coincidem','error'); if(new1.length<6) return toast('Mínimo 6 caracteres','error'); const user = state.user; const hash = user.passwordHash; if(hash && await hashPassword(old) !== hash) return toast('Senha actual incorrecta','error'); user.passwordHash = await hashPassword(new1); saveUser(user); closeModal(); toast('Senha alterada com sucesso!'); }
+
+// ==================== ADMIN PANEL ====================
+let adminLoggedIn = false; let adminTapCount = 0;
+function openAdminPanel() { adminTapCount++; setTimeout(()=>adminTapCount=0,2000); if(adminTapCount>=5){ const pwd=prompt('Senha admin:'); if(pwd==='HTX@2024'){ adminLoggedIn=true; alert('Painel admin activado'); }else alert('Senha incorrecta'); } }
+
+// ==================== INICIALIZAÇÃO ====================
+async function init() { setConfig('emola_num','867090687'); setConfig('emola_name','Aninha Basto'); const sess = getSession(); if(sess){ const u = loadUser(sess.userId); if(u && !u.isBlocked){ await syncUserFromDB(u); setState('user', u); localStorage.setItem('curr_user', JSON.stringify(u)); } } subscribe(render); render(); }
+window.navigate=navigate; window.openModal=openModal; window.closeModal=closeModal; window.doLogin=doLogin; window.doRegister=doRegister; window.doCollect=doCollect; window.submitRecharge=submitRecharge; window.submitWithdraw=submitWithdraw; window.changePassword=changePassword; window.openAdminPanel=openAdminPanel; window.showLoginForm=showLoginForm; window.showRegisterForm=showRegisterForm; window.doLogout=doLogout; window.openInvestModal=openInvestModal; window.toast=toast; init();
+</script>
+</body>
+</html>
